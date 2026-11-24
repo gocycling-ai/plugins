@@ -138,8 +138,10 @@ Do not volunteer cafés, POIs or named cycle routes; offer them and let the ride
 `downloadPageUrl` from `export_gpx` is the GPX page. Tell the rider to open the relevant URL and
 sign in as owner if needed — MCP authentication does not sign their browser in — and, for a GPX
 export, choose **Download GPX** for that version. Neither link saves a file, shares the route,
-or is a raw GPX URL for a device. Neither creates a sharing grant: sharing happens through the
-page's own controls and recipient link, never invented. Older routes may stay publicly viewable;
+or is a raw GPX URL for a device. New routes are private to their owner. To share one, the
+rider opens the owner page and chooses **Create share link** under Sharing; the page shows the
+recipient link once. A candidate cannot be shared until it is accepted, and **Replace link**
+retires the link already sent. Never invent or promise a link. Older routes may stay publicly viewable;
 the type alone does not state privacy.
 
 ## 8. When the rider wants a change
