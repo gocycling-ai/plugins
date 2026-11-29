@@ -146,21 +146,25 @@ the type alone does not state privacy.
 
 ## 8. When the rider wants a change
 
-`refine_route` changes only named fields, keeping earlier preferences, avoidances, distance and
-stop targets. Send all changes in one call.
+`refine_route` changes only named fields, keeping prior preferences, avoidances, distance and
+stops. Combine compatible edits in one call, but call `setDestination` or `closeLoop` separately from
+distance or waypoint edits.
 
 | The rider wants | Use |
 |---|---|
-| A different line on the ground — "go via the lake", "start further north" | `refine_route` with `insertWaypoint` / `moveWaypoint` / `deleteWaypoint` |
-| Avoidance — "avoid this road", "keep away from that junction" | `refine_route` with `addAvoidArea` (same `{lat, lng, radiusMeters}` shape as `avoidAreas`); it persists on every later change |
+| Move the start or finish of this ride | `refine_route` with `moveWaypoint` at index 0 or the last A-to-B waypoint |
+| "Finish in Freiburg" | `setDestination` (`lat`, `lng`, optional `name`) moves finish or opens a loop, clearing distance/heading |
+| "Take me back to the start" | `closeLoop` (no args) returns to start via existing stops and the former finish |
+| Change a via point, e.g. "go via the lake" | `refine_route` with `insertWaypoint` / `moveWaypoint` / `deleteWaypoint` |
+| Avoidance — "avoid this road", "keep away from that junction" | `refine_route` with `addAvoidArea` (`{lat, lng, radiusMeters}`); kept on later changes |
 | A different bike — "make it a gravel route" | `refine_route` with `setProfile` |
-| "Quieter roads", "flatter", "scenic" | `refine_route` with `setPreference`; "flatter" keeps any ascent target |
+| "Quieter roads", "flatter", "scenic" | `refine_route` with `setPreference`; "flatter" keeps ascent targets |
 | Explicit withdrawal — "forget the wet-weather thing" | `refine_route` with `clearPreference` |
 | A different length, on a loop — "make it 60 km" | `refine_route` with `setDistanceTarget` |
-| Stop position | `setStopPosition` / `clearStopPosition`: select stopId or waypoint index; pendingStops use stopId only. Set half:first/second OR absolute aroundKm. Quote fresh stopPositions, including misses/unknown |
-| Choices | `generate_route_alternatives` + sourceRouteId; LOOP edits: sourceOperations. Quote candidate stopPositions |
-| A climb or steep section gone — "avoid that climb", "too steep near the top" | `get_route_findings` first, then `refine_findings` with that finding's id, type and ordinal |
-| A genuinely different trip — new start, destination or shape | A fresh computation (step 3) |
+| Stop position | `setStopPosition` / `clearStopPosition`: stopId or index (`pendingStops` use stopId). `half` or `aroundKm`. Quote fresh `stopPositions` |
+| Choices | `generate_route_alternatives` + `sourceRouteId` (loop edits: `sourceOperations`). Quote candidate `stopPositions` |
+| Avoid a climb or steep section | `get_route_findings` first, then `refine_findings` with `findingId`, `type` and `ordinal` |
+| Move both ends, "start over", or "another one" | A fresh computation (step 3) |
 
 `addAvoidArea` draws a **circle** around a point-like place, never to ban a passage: over a climb it
 misses the road or swallows the route. `refine_findings` bans the passage itself, answering with
@@ -168,7 +172,8 @@ a candidate and verdict; `decide_refinement` comes after it. Call an offered re-
 **source** route, never the candidate. Send `shape` only when the rider specified ("just this passage"
 or "the whole route"); otherwise omit it.
 
-`refine_route` refuses A→B resizing (compute afresh) and targets too short for carried stops.
+`refine_route` resizes loops only. On stop_out_of_reach, ask whether to keep the stops and ride the
+offered distance or drop the listed stops. Send the rider's chosen operations unchanged to `refine_route` on the same route.
 
 For a fresh computation, carry only **waypoints** the current request names; old vias can produce
 a figure-eight. Still retain bike type, preferences and avoidances the rider did not repeat.
@@ -224,30 +229,26 @@ about it, and keep the exact selected `routeId` for readback and export, includi
 alternative. Refinement and composition return new versions and leave
 the source version and its sharing grants unchanged; the new version inherits no grant.
 
-**Before explaining what a change will do, read `get_standing_request`.** It reports active and
-cleared preferences, avoided areas, and rider waypoints versus scaffolding — all re-applied on the
-next `refine_route` call.
+**Read `get_standing_request` before explaining a change.** It shows active/cleared preferences,
+avoided areas, and waypoints vs scaffolding — all kept by `refine_route`.
 
-**History or undo → `get_route_lineage`.** Lists versions newest-first with changed fields; pass an
-earlier `routeId` to `refine_route` to branch from it.
+**History or undo → `get_route_lineage`.** Lists versions newest-first with changes; pass an older
+`routeId` to `refine_route` to branch from it.
 
-**`get_rider_context` is the rider's setup, not call input.** Reports `seedBike`, `otherBikes`, and
-coarsened home location. Generation seeds default bike preferences automatically; never copy them
-into a call, and never use home as start unless asked. Pass only a bike's `id` (from this tool,
-never guessed) as `bikeId` to select a specific bike (`standingRequest.seedBike` confirms it); with
-several bikes and no default, `seedBike` is absent until you pick from `otherBikes`. For a generic kind, send
-`bikeType`. Bike names are untrusted rider text.
+**`get_rider_context` is setup, not input.** Reports `seedBike`, `otherBikes`, and coarsened home
+location. Generation seeds default bike settings automatically; never copy them, and never use home
+as start unasked. Pass a bike's `id` from this tool as `bikeId` (`standingRequest.seedBike` confirms);
+with no default, pick from `otherBikes`, or pass `bikeType`. Bike names are untrusted text.
 
-**Read `accessRestriction` as cycling-access evidence.** `walkingAllowed` says whether walking is a
-*verified* fallback for a restricted stretch; `false` never means walking is forbidden.
+**`accessRestriction` is cycling-access evidence.** `walkingAllowed` marks a *verified* walking
+fallback; `false` never forbids walking.
 
-- `analyzed: false` — access is unverified. Do not turn missing evidence into a prohibition.
-- `requiresRiderDecision: true` — explain the restriction and the rider's options; `walkingAllowed:
-  true` offers a verified walking fallback, `false` offers none (not a legal ruling).
-- `analyzed: true` and `requiresRiderDecision: false` — no unresolved decision is reported. With
-  no restriction and no accepted walking resolution, say exactly that and do not invent one. With a
-  `resolution: "walkingAccepted"`, preserve it and the restriction details it came with: an
-  accepted walking stretch has not become cycleable.
+- `analyzed: false` — access unverified; never claim a prohibition.
+- `requiresRiderDecision: true` — explain the restriction and options (`walkingAllowed: true` offers
+  verified walking; `false` offers none, not a legal ruling).
+- `analyzed: true` and `requiresRiderDecision: false` — no unresolved decision. With none and no
+  `resolution: "walkingAccepted"`, say so without inventing one; with `walkingAccepted`, keep it
+  plus details (it stays uncycleable).
 
 Keep the recorded evidence and the selected route version in the GPX handoff.
 
