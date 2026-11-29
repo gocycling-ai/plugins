@@ -172,11 +172,12 @@ a candidate and verdict; `decide_refinement` comes after it. Call an offered re-
 **source** route, never the candidate. Send `shape` only when the rider specified ("just this passage"
 or "the whole route"); otherwise omit it.
 
-`refine_route` resizes loops only. On stop_out_of_reach, ask whether to keep the stops and ride the
+`refine_route` resizes loops only, so for A→B distance changes add a stop with `insertWaypoint`
+or return to the start with `closeLoop`. On stop_out_of_reach, ask whether to keep the stops and ride the
 offered distance or drop the listed stops. Send the rider's chosen operations unchanged to `refine_route` on the same route.
 
-For a fresh computation, carry only **waypoints** the current request names; old vias can produce
-a figure-eight. Still retain bike type, preferences and avoidances the rider did not repeat.
+When both ends are new, compute afresh with the rider's `bikeType` and preferences (surface, traffic,
+climbing) and drop old waypoints, avoidances and loop aim. For "start over" or "another one", carry nothing.
 
 ### Which finding the rider means
 
