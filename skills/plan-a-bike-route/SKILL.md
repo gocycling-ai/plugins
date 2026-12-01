@@ -106,7 +106,8 @@ duration unavailable even if the legacy field reads zero, and a measured zero ma
 
 - **Surface mix**: prefer card percentages, otherwise `surfaceComposition`: explicit tags,
   then road_paved/road_unpaved estimates, otherwise Unknown. Gravel/grass/sand count as unpaved.
-  Keep Unknown in the denominator; label estimates. Without composition, use available
+  Keep Unknown in the denominator; label estimates. Without composition (always when the surface
+  verdict is `unverified`; never call that ride paved), use available
   `surfaceCoverage` distances / `totalDistanceMeters`, including `unknownDistanceMeters`.
 - **Max climb**: when `maxClimb` is available, maximum average uphill gradient over an exact
   50 m section of the whole route — not a descent, requested steepness limit, or climb maximum.
