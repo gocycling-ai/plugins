@@ -104,11 +104,11 @@ Take every other figure from the selected route's own response, and treat a miss
 unavailable, never as zero: `metricAvailability` false makes distance, ascent or estimated
 duration unavailable even if the legacy field reads zero, and a measured zero marked true is valid.
 
-- **Surface mix**: prefer card percentages, otherwise `surfaceComposition`: explicit tags,
-  then road_paved/road_unpaved estimates, otherwise Unknown. Gravel/grass/sand count as unpaved.
-  Keep Unknown in the denominator; label estimates. Without composition (always when the surface
-  verdict is `unverified`; never call that ride paved), use available
-  `surfaceCoverage` distances / `totalDistanceMeters`, including `unknownDistanceMeters`.
+- **Surface mix**: prefer card percentages (tagged road; the rest is Unknown), otherwise
+  `surfaceComposition`: explicit tags, then road_paved/road_unpaved estimates, otherwise Unknown.
+  Gravel/grass/sand count as unpaved. Keep Unknown in the denominator; label estimates. Without
+  composition (always when the surface verdict is `unverified`; never call that ride paved), use
+  available `surfaceCoverage` distances / `totalDistanceMeters`, including `unknownDistanceMeters`.
 - **Max climb**: when `maxClimb` is available, maximum average uphill gradient over an exact
   50 m section of the whole route — not a descent, requested steepness limit, or climb maximum.
 - Ascent, descent and `maxClimb` are pre-envelope figures computed at creation; when they
