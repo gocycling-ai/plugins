@@ -247,7 +247,7 @@ fallback; `false` never forbids walking.
 
 - `analyzed: false` — access unverified; never claim a prohibition.
 - `requiresRiderDecision: true` — explain the restriction and options (`walkingAllowed: true` offers
-  verified walking; `false` offers none, not a legal ruling).
+  verified walking; `false` offers none, not a legal ruling). A compulsory cycle path allows cycling on it.
 - `analyzed: true` and `requiresRiderDecision: false` — no unresolved decision. With none and no
   `resolution: "walkingAccepted"`, say so without inventing one; with `walkingAccepted`, keep it
   plus details (it stays uncycleable).
